@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""kitquenOS terminal greeting. Values reflect this running session."""
+import os, pathlib, subprocess, shlex
+
+LOGO = '''██╗  ██╗██╗████████╗ ██████╗ ██╗   ██╗███████╗███╗   ██╗ ██████╗ ███████╗
+██║ ██╔╝██║╚══██╔══╝██╔═══██╗██║   ██║██╔════╝████╗  ██║██╔═══██╗██╔════╝
+█████╔╝ ██║   ██║   ██║   ██║██║   ██║█████╗  ██╔██╗ ██║██║   ██║███████╗
+██╔═██╗ ██║   ██║   ██║▄▄ ██║██║   ██║██╔══╝  ██║╚██╗██║██║   ██║╚════██║
+██║  ██╗██║   ██║   ╚██████╔╝╚██████╔╝███████╗██║ ╚████║╚██████╔╝███████║
+╚═╝  ╚═╝╚═╝   ╚═╝    ╚══▀▀═╝  ╚═════╝ ╚══════╝╚═╝  ╚═══╝ ╚═════╝ ╚══════╝'''
+
+def session():
+    desktop = os.environ.get('XDG_CURRENT_DESKTOP') or os.environ.get('XDG_SESSION_DESKTOP')
+    if desktop: return desktop
+    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'): return 'Hyprland'
+    return 'TTY'
+
+def terminal():
+    if os.environ.get('KITTY_WINDOW_ID'): return 'Kitty'
+    if os.environ.get('KONSOLE_VERSION'): return 'Konsole'
+    return os.environ.get('TERM_PROGRAM') or os.environ.get('TERM', 'unknown')
+
+def theme():
+    state = pathlib.Path(os.environ.get('XDG_STATE_HOME', str(pathlib.Path.home()/'.local/state'))) / 'hyde/staterc'
+    if state.is_file():
+        for line in state.read_text().splitlines():
+            if line.startswith('HYDE_THEME='):
+                try:
+                    values = shlex.split(line.partition('=')[2])
+                    if values: return values[0]
+                except ValueError:
+                    pass
+    return os.environ.get('HYDE_THEME', 'HyDE')
+
+def main():
+    sec = int(float(pathlib.Path('/proc/uptime').read_text().split()[0]))
+    days, sec = divmod(sec, 86400); hours, sec = divmod(sec, 3600); minutes = sec // 60
+    uptime = ' '.join(f'{n}{unit}' for n, unit in ((days,'d'),(hours,'h'),(minutes,'m')) if n) or '<1m'
+    shell = pathlib.Path('/proc') / str(os.getppid()) / 'comm'
+    shellname = shell.read_text().strip() if shell.exists() else pathlib.Path(os.environ.get('SHELL','unknown')).name
+    color = os.isatty(1) and 'NO_COLOR' not in os.environ
+    white, purple, reset = ('\033[97m','\033[38;5;183m','\033[0m') if color else ('','','')
+    print(f'{white}{LOGO}{reset}\n\nkitquenOS — custom Arch-based operating system\nMinimal. Sharp. Fast.\n')
+    for key, value in [('OS','kitquenOS 1.7 Alpha'),('Base','Arch Linux'),('Shell',shellname),('WM',session()),('Terminal',terminal()),('Theme',theme()),('Uptime',uptime)]:
+        print(f'{key:<9}: {purple}{value}{reset}')
+
+if __name__ == '__main__': main()

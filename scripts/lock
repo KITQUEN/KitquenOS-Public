@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Return to the display manager from the current Hyprland session."""
+import subprocess
+
+if __name__ == '__main__':
+    raise SystemExit(subprocess.call(['hyprctl', 'dispatch', 'hl.dsp.exit()']))

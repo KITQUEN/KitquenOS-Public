@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+grep -q 'archisobasedir=' /proc/cmdline || exit 0
+if ! id live >/dev/null 2>&1; then
+  useradd -m -k /usr/share/kitos/live-skel -G wheel,video,audio -s /bin/zsh live
+fi
+# Also complete a session whose preparation was interrupted before passwd.
+passwd -d live
+install -d -m 0755 /etc/sudoers.d
+printf 'live ALL=(ALL:ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/10-kitos-live
+chmod 440 /etc/sudoers.d/10-kitos-live
+runuser -u live -- mkdir -p /home/live/Desktop
+if [[ ! -e /home/live/Desktop/kitos-installer.desktop && ! -L /home/live/Desktop/kitos-installer.desktop ]]; then
+  runuser -u live -- install -m 0755 /usr/share/applications/kitos-installer.desktop /home/live/Desktop/
+fi

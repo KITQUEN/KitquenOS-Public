@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Open the application picker for the tiled workspace."""
+import subprocess
+subprocess.run(['kitos-workspace', 'select', '1'], check=True)
+subprocess.run(['kitos-spotlight'], check=True)

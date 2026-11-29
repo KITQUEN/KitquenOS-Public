@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Taskbar window activation and reversible Hyprland minimization."""
+import configparser,json,os,pathlib,shlex,subprocess,sys,tempfile,time
+
+MINIMIZED='special:kitos-minimized'
+EXCLUDED={'org.kitos.desktop'}
+STATE=pathlib.Path(os.environ.get('XDG_RUNTIME_DIR','/tmp'))/('kitos-window-state-'+str(getattr(os,'getuid',lambda:0)())+'.json')
+
+def read(command):
+    return json.loads(subprocess.check_output(['hyprctl',command,'-j'],text=True,timeout=3))
+
+def dispatch(name,**args):
+    lua='{'+','.join(k+'='+('true' if v is True else 'false' if v is False else json.dumps(v)) for k,v in args.items())+'}'
+    subprocess.run(['hyprctl','dispatch','hl.dsp.'+name+'('+lua+')'],check=True)
+
+def metadata():
+    roots=[os.environ.get('XDG_DATA_HOME',str(pathlib.Path.home()/'.local/share'))]+os.environ.get('XDG_DATA_DIRS','/usr/local/share:/usr/share').split(':')
+    entries={};aliases={}
+    for root in roots:
+        base=pathlib.Path(root)/'applications'
+        for path in sorted(base.rglob('*.desktop')):
+            ident=path.relative_to(base).as_posix().replace('/','-')
+            if ident in entries:continue
+            try:
+                config=configparser.ConfigParser(interpolation=None,strict=False);config.read(path,encoding='utf-8');entry=config['Desktop Entry']
+                entries[ident]={'id':ident,'name':entry.get('Name',ident),'icon':entry.get('Icon','application-x-executable'),'path':str(path)}
+                names=[ident.removesuffix('.desktop'),ident.removesuffix('.desktop').split('.')[-1],entry.get('StartupWMClass','')]
+                command=shlex.split(entry.get('Exec',''))
+                if command and pathlib.Path(command[0]).name not in {'env','flatpak','sh','bash','python','python3','gio','kitos-launch'}:names.append(pathlib.Path(command[0]).name)
+                for name in names:
+                    if name:aliases.setdefault(name.casefold(),ident)
+            except (OSError,ValueError,configparser.Error,KeyError):continue
+    return entries,aliases
+
+def minimized(window):return window.get('workspace',{}).get('name')==MINIMIZED
+
+def groups(windows,active,entries,aliases):
+    result={}
+    for window in windows:
+        cls=window.get('class') or window.get('initialClass','')
+        if cls in EXCLUDED or not window.get('mapped',True):continue
+        ident=next((aliases[c.casefold()] for c in [cls,window.get('initialClass','')] if c.casefold() in aliases),'')
+        key=ident or 'window:'+(cls or str(window['pid']))
+        entry=entries.get(ident,{})
+        task=result.setdefault(key,{'id':key,'desktopId':ident,'name':entry.get('name',cls or window.get('title','Application')),'icon':entry.get('icon','application-x-executable'),'windows':[],'count':0,'minimizedCount':0,'active':False})
+        task['windows'].append({'address':window['address'],'title':window.get('title',''),'minimized':minimized(window),'pid':window.get('pid'),'history':window.get('focusHistoryID',9999)})
+        task['count']+=1;task['minimizedCount']+=int(minimized(window));task['active']|=window['address']==active.get('address')
+    for task in result.values():task['windows'].sort(key=lambda w:w['history'])
+    return list(result.values())
+
+def saved():
+    try:return json.loads(STATE.read_text())
+    except (OSError,ValueError):return {}
+
+def save(state,windows):
+    live={w['address']:w.get('pid') for w in windows}
+    state={key:value for key,value in state.items() if live.get(key)==value.get('pid')}
+    with tempfile.NamedTemporaryFile(mode='w',dir=STATE.parent,prefix=STATE.name,delete=False) as file:
+        json.dump(state,file);name=file.name
+    os.replace(name,STATE)
+
+def minimize_window(window,windows):
+    if minimized(window) or window.get('class') in EXCLUDED:return
+    state=saved();workspace=window.get('workspace',{})
+    state[window['address']]={'pid':window.get('pid'),'workspace':str(workspace.get('id',1)) if workspace.get('id',0)>0 else '1'}
+    save(state,windows)
+    dispatch('window.move',workspace=MINIMIZED,follow=False,window='address:'+window['address'])
+
+def restore_window(window,windows):
+    state=saved();record=state.get(window['address'],{})
+    target=record.get('workspace','1') if record.get('pid')==window.get('pid') else '1'
+    if minimized(window):dispatch('window.move',workspace=target,follow=False,window='address:'+window['address'])
+    else:target=str(window.get('workspace',{}).get('id',1))
+    if not target.isdecimal() or int(target)<1:target='1'
+    subprocess.run(['kitos-workspace','select',target],check=True) if target in {'1','2'} else dispatch('focus',workspace=target)
+    dispatch('focus',window='address:'+window['address'])
+    state.pop(window['address'],None);save(state,windows)
+
+def main(args):
+    if not args:raise ValueError('Missing action')
+    windows=read('clients');active=read('activewindow')
+    if args == ['alt-tap']:
+        tap = STATE.with_name(STATE.stem + '-alt-tap.json')
+        now = time.monotonic()
+        address = active.get('address')
+        try:
+            previous = json.loads(tap.read_text())
+        except (OSError, ValueError):
+            previous = {}
+        if not address or previous.get('address') != address or not 0 < now - previous.get('time', 0) < 0.42:
+            tap.write_text(json.dumps({'address': address, 'time': now}))
+            return
+        tap.unlink(missing_ok=True)
+        entries, aliases = metadata()
+        task = next((item for item in groups(windows, active, entries, aliases) if item['active']), None)
+        entry = entries.get(task['desktopId']) if task else None
+        if not entry:
+            return
+        desktop = configparser.ConfigParser(interpolation=None, strict=False)
+        desktop.read(entry['path'], encoding='utf-8')
+        for name in desktop.sections():
+            action = name.removeprefix('Desktop Action ').replace('-', '').casefold()
+            if name.startswith('Desktop Action ') and action in {'newwindow', 'newinstance'}:
+                command = [arg for arg in shlex.split(desktop[name].get('Exec', '')) if not arg.startswith('%')]
+                if command:
+                    subprocess.Popen(['kitos-launch', *command], start_new_session=True)
+                    return
+        subprocess.Popen(['kitos-launch', 'gio', 'launch', entry['path']], start_new_session=True)
+        return
+    if args[0]=='minimize':
+        target=next((w for w in windows if w['address']==(args[1] if len(args)>1 else active.get('address'))),None)
+        if target:minimize_window(target,windows)
+        return
+    if args[0]=='restore' and len(args)==2:
+        target=next((w for w in windows if w['address']==args[1]),None)
+        if target:restore_window(target,windows)
+        return
+    entries,aliases=metadata();tasks=groups(windows,active,entries,aliases)
+    if args[0]=='status':print(json.dumps(tasks,ensure_ascii=False),flush=True);return
+    if args[0] not in {'activate','show'} or len(args)!=2:raise ValueError('Invalid action')
+    ident=args[1];task=next((t for t in tasks if t['id']==ident),None)
+    if task:
+        candidates=task['windows'];chosen=next((w for w in candidates if w['minimized']),candidates[0])
+        target=next(w for w in windows if w['address']==chosen['address'])
+        if args[0]=='activate' and len(candidates)==1 and task['active'] and not minimized(target):minimize_window(target,windows)
+        else:restore_window(target,windows)
+    elif ident in entries:
+        subprocess.Popen(['kitos-launch','gio','launch',entries[ident]['path']],start_new_session=True)
+
+if __name__=='__main__':
+    try:
+        if len(sys.argv)>1 and sys.argv[1]=='status':main(sys.argv[1:])
+        else:
+            import fcntl
+            with STATE.with_suffix('.lock').open('w') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX);main(sys.argv[1:])
+    except (OSError,ValueError,subprocess.SubprocessError) as error:
+        if len(sys.argv)>1 and sys.argv[1]=='status':print('[]',flush=True)
+        else:print(str(error),file=sys.stderr);sys.exit(1)

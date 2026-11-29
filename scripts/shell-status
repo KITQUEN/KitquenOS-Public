@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Read-only widget data; CPU deltas persist in the user's runtime directory."""
+import json, os, pathlib, subprocess, pwd, re, shutil
+
+def output(*args):
+    try:
+        return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL, timeout=1,env={**os.environ,'LC_ALL':'C'}).strip()
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+values = list(map(int, pathlib.Path('/proc/stat').read_text().splitlines()[0].split()[1:9]))
+total, idle = sum(values), values[3] + values[4]
+cache = pathlib.Path(os.environ.get('XDG_RUNTIME_DIR', '/tmp')) / ('kitos-cpu-' + str(os.getuid()) + '.json')
+try:
+    old_total, old_idle = json.loads(cache.read_text())
+except (OSError, ValueError):
+    old_total, old_idle = total, idle
+cpu = round(100 * (1 - (idle-old_idle)/(total-old_total))) if total > old_total else 0
+cache.write_text(json.dumps([total, idle]))
+memory = {line.split(':')[0]: int(line.split()[1]) for line in pathlib.Path('/proc/meminfo').read_text().splitlines()}
+try:
+    config_home = pathlib.Path(os.environ.get('XDG_CONFIG_HOME', str(pathlib.Path.home()/'.config')))
+    prefs = json.loads((config_home/'kitos/preferences.json').read_text())
+    if not isinstance(prefs,dict):prefs={}
+except (OSError, ValueError, AttributeError):
+    prefs={}
+gpu=None
+for sensor in pathlib.Path('/sys/class/drm').glob('card*/device/gpu_busy_percent'):
+    try:gpu=int(sensor.read_text());break
+    except (OSError,ValueError):pass
+if gpu is None and shutil.which('nvidia-smi'):
+    value=output('nvidia-smi','--query-gpu=utilization.gpu','--format=csv,noheader,nounits').splitlines()
+    try:gpu=int(value[0]) if value else None
+    except ValueError:pass
+temperature=None
+for sensor in pathlib.Path('/sys/class/thermal').glob('thermal_zone*/temp'):
+    try:
+        value=round(int(sensor.read_text())/1000)
+        if 0<value<150:temperature=value;break
+    except (OSError,ValueError):pass
+volume=output('wpctl','get-volume','@DEFAULT_AUDIO_SINK@');mic=output('wpctl','get-volume','@DEFAULT_AUDIO_SOURCE@')
+match=re.search(r'Volume:\s*([0-9.]+)',volume)
+network=''
+for line in output('nmcli','-t','--escape','no','-f','TYPE,STATE,CONNECTION','device','status').splitlines():
+    fields=line.split(':',2)
+    if len(fields)==3 and fields[0]!='loopback' and fields[1]=='connected':network=fields[2];break
+elapsed=int(float(pathlib.Path('/proc/uptime').read_text().split()[0]))
+pins=prefs.get('pinned_apps',['org.kde.dolphin.desktop','firefox.desktop','kitty.desktop','kitos-settings.desktop','org.kde.ark.desktop','btop.desktop'])
+if not isinstance(pins,list) or not 0<=len(pins)<=8 or not all(isinstance(p,str) for p in pins):pins=['org.kde.dolphin.desktop','firefox.desktop','kitty.desktop','kitos-settings.desktop','org.kde.ark.desktop','btop.desktop']
+print(json.dumps({'language': prefs.get('language','pl'), 'user':pwd.getpwuid(os.getuid()).pw_name,
+                  'cpu': max(0, min(100, cpu)), 'memory': round(100*(1-memory['MemAvailable']/memory['MemTotal'])),
+                  'gpu':gpu,'temperature':temperature,'volume':round(float(match[1])*100) if match else 0,
+                  'muted':'MUTED' in volume,'micMuted':'MUTED' in mic,'network':network,
+                  'pinned':pins,'widgets':prefs.get('widgets',{}),'animations':prefs.get('animations',True),'dockAutohide':prefs.get('dock_autohide',True),'homeOnLogin':prefs.get('home_on_login',True),'uptime':f'{elapsed//3600}h {elapsed%3600//60}m',
+                  'dockJoined': prefs.get('dock_joined', False), 'glassStyle': prefs.get('glass_style', False),
+                  'dockDrag': prefs.get('dock_drag', True), 'dockRevealAll': prefs.get('dock_reveal_all', False),
+                  'dockSectionOrder': prefs.get('dock_section_order'),
+                  'media': output('playerctl','metadata','--format','{{artist}} — {{title}}'),
+                  'playing': output('playerctl','status') == 'Playing'}))

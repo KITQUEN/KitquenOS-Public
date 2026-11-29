@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Relocate the clean desktop template after useradd, before first login."""
+import pathlib, sys
+home = pathlib.Path(sys.argv[1]).resolve()
+if home.parent != pathlib.Path('/home') or not home.is_dir():
+    raise SystemExit('Expected an existing /home/<user> directory')
+for base in [home/'.config', home/'.local', home/'.oh-my-zsh']:
+    for path in base.rglob('*'):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 2*1024*1024:
+            continue
+        data = path.read_bytes()
+        if b'__KITOS_HOME__' in data and b'\0' not in data:
+            path.write_bytes(data.replace(b'__KITOS_HOME__', str(home).encode()))
+for name in ['.zshenv', '.zshrc']:
+    path=home/name
+    if path.is_file(): path.write_bytes(path.read_bytes().replace(b'__KITOS_HOME__',str(home).encode()))

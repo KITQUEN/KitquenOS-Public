@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+set -euo pipefail
+exec quickshell ipc -p /usr/share/kitos/quickshell/main.qml call home toggle

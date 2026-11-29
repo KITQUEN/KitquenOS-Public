@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Launch a selected application as a tiled window on workspace one."""
+import json, shlex, subprocess, sys
+if len(sys.argv) < 2:
+    raise SystemExit('Select an application first.')
+subprocess.run(['kitos-workspace', 'select', '1'], check=True)
+command = '[workspace 1; tile] ' + shlex.join(sys.argv[1:])
+subprocess.run(['hyprctl', 'eval', 'hl.exec_cmd(' + json.dumps(command) + ')'], check=True)

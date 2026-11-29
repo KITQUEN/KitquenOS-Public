@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Waybar workspace actions using the current Hyprland Lua dispatcher."""
+import argparse, json, subprocess
+
+p = argparse.ArgumentParser()
+p.add_argument('action', choices=['select', 'status'])
+p.add_argument('number', type=int, choices=(1, 2))
+a = p.parse_args()
+if a.action == 'select':
+    windows = json.loads(subprocess.check_output(['hyprctl', 'clients', '-j']))
+    for window in windows:
+        if window.get('class') == 'org.kitos.desktop' and window['workspace']['id'] != 2:
+            subprocess.run(['hyprctl', 'dispatch', 'hl.dsp.window.move({workspace="2",follow=false,window='+json.dumps('address:'+window['address'])+'})'], check=True)
+    monitors = json.loads(subprocess.check_output(['hyprctl', 'monitors', '-j']))
+    for monitor in monitors:
+        special = monitor.get('specialWorkspace', {}).get('name', '')
+        if monitor.get('focused') and special:
+            name = special.removeprefix('special:')
+            subprocess.run(['hyprctl', 'dispatch', 'hl.dsp.workspace.toggle_special('+json.dumps(name)+')'], check=True)
+    subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.focus({{workspace="{a.number}"}})'], check=True)
+else:
+    try:
+        state = json.loads(subprocess.check_output(['hyprctl', 'activeworkspace', '-j'], timeout=2))
+        active = state.get('id') == a.number
+    except (subprocess.SubprocessError, ValueError):
+        active = False
+    print(json.dumps({'text': str(a.number) + (' ⌂' if a.number == 2 else ''),
+                      'class': 'active' if active else 'inactive',
+                      'tooltip': 'Pulpit z ikonami' if a.number == 2 else 'Okna i terminale'}))

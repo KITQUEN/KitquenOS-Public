@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Hyprpaper normally; shared-memory swaybg fallback on Oracle VirtualBox."""
+import os, pathlib, subprocess, sys
+virtualbox = pathlib.Path('/sys/class/dmi/id/product_name')
+is_vbox = virtualbox.exists() and 'VirtualBox' in virtualbox.read_text()
+config = pathlib.Path.home()/'.config/hypr/wallpaper.png'
+image = str(config if config.exists() else pathlib.Path('/usr/share/backgrounds/kitos/kit-dark.png'))
+if is_vbox:
+    subprocess.run(['pkill','-u',str(os.getuid()),'-x','swaybg'],check=False)
+    os.execlp('swaybg','swaybg','-i',image,'-m','fill')
+elif '--replace' in sys.argv:
+    subprocess.run(['hyprctl','hyprpaper','wallpaper',','+image+',cover'],check=True)
+else:
+    os.execlp('hyprpaper','hyprpaper')

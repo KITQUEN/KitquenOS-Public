@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=kitquenOS Frost
+Description=kitquenOS stacked clock login
+Author=kitquenOS
+Type=sddm-theme
+Version=0.2
+MainScript=Main.qml
+Theme-Id=kitos
+Theme-API=2.0
+QtVersion=6

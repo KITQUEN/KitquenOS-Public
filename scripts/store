@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Branded launcher for KDE Discover; upstream About and license remain intact.
+set -euo pipefail
+case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
+    *VirtualBox*) export LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software ;;
+esac
+if ! flatpak remotes --columns=name | grep -Fxq flathub; then
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+fi
+exec plasma-discover --backends flatpak-backend --qwindowtitle 'Kitquen Store For Linux' "$@"

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export QT_QUICK_CONTROLS_STYLE=Basic
+case "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" in
+    *VirtualBox*) export LIBGL_ALWAYS_SOFTWARE=1 ;;
+esac
+exec quickshell -p /usr/share/kitos/quickshell/main.qml

@@ -1,0 +1,5 @@
+* { font-family: "DejaVu Sans"; color: #f2f2f6; }
+.control-center, .notification { background: #15151c; border: 1px solid #393341; border-radius: 8px; }
+.notification-content { padding: 12px; }
+button { background: #352c44; border-radius: 5px; }
+button:hover { background: #504161; }

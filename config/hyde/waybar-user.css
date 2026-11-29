@@ -1,0 +1,14 @@
+#custom-kitos-ws1, #custom-kitos-ws2, #custom-kitos-add, #custom-kitos-restore {
+    padding: 2px 12px;
+    margin: 2px;
+    border-radius: 14px;
+    font-size: 13px;
+    min-width: 16px;
+}
+#custom-kitos-ws1.active, #custom-kitos-ws2.active {
+    background: @main-fg;
+    color: @main-bg;
+}
+#custom-kitos-add:hover, #custom-kitos-restore:hover {
+    background: alpha(@main-fg, 0.2);
+}

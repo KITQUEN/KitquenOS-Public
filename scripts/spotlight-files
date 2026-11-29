@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Bounded filename search in visible home folders; never follows symlinks."""
+import collections,json,os,pathlib,sys,time
+
+def search(query,home=None,limit=20,budget=.35):
+    home=pathlib.Path(home or pathlib.Path.home()).resolve()
+    words=query.casefold().split()
+    if len(query.strip())<2:return []
+    queue=collections.deque([(home,0)]);found=[];visited=0;deadline=time.monotonic()+budget
+    ignored={'node_modules','build','dist','__pycache__','venv','target'}
+    while queue and visited<20000 and time.monotonic()<deadline:
+        folder,depth=queue.popleft()
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    visited+=1
+                    if visited>20000 or time.monotonic()>=deadline:break
+                    if entry.name.startswith('.') or entry.is_symlink():continue
+                    path=pathlib.Path(entry.path);is_dir=entry.is_dir(follow_symlinks=False)
+                    if all(word in entry.name.casefold() for word in words):
+                        found.append({'name':entry.name,'path':str(path),'detail':str(path.relative_to(home)),'directory':is_dir})
+                    if is_dir and depth<6 and entry.name not in ignored:queue.append((path,depth+1))
+        except OSError:continue
+    return sorted(found,key=lambda x:(not x['name'].casefold().startswith(query.casefold()),len(x['detail']),x['name'].casefold()))[:limit]
+
+if __name__=='__main__':
+    query=sys.argv[1] if len(sys.argv)==2 else ''
+    print(json.dumps({'query':query,'files':search(query)},ensure_ascii=False),flush=True)

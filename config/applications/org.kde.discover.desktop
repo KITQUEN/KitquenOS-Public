@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Kitquen Store For Linux
+GenericName=Application Store
+GenericName[pl]=Sklep z aplikacjami
+Comment=Browse, install and update Flatpak applications with KDE Discover
+Comment[pl]=Przeglądaj, instaluj i aktualizuj aplikacje Flatpak przez KDE Discover
+Exec=kitos-store
+Icon=plasmadiscover
+Terminal=false
+Categories=System;PackageManager;
+Keywords=store;shop;software;applications;flatpak;sklep;aplikacje;
+StartupNotify=true
+StartupWMClass=org.kde.discover

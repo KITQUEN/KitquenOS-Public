@@ -1,0 +1,1 @@
+{"logo":{"type":"file","source":"/usr/share/kitos/ascii.txt","color":{"1":"white"}},"modules":["title","separator","os","kernel","uptime","shell","wm","terminal","cpu","memory"]}

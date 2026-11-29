@@ -1,0 +1,19 @@
+{
+  "layer": "top", "position": "top", "height": 32,
+  "margin-top": 8, "margin-left": 10, "margin-right": 10,
+  "modules-left": ["custom/kit", "clock"],
+  "modules-center": ["hyprland/workspaces"],
+  "modules-right": ["group/hardware", "group/audio", "group/connectivity"],
+  "group/hardware": {"orientation": "horizontal", "modules": ["cpu", "memory"]},
+  "group/audio": {"orientation": "horizontal", "modules": ["pulseaudio"]},
+  "group/connectivity": {"orientation": "horizontal", "modules": ["network", "tray", "custom/notify"]},
+  "custom/kit": {"format": "◈  kitquenOS", "tooltip": false, "on-click": "rofi -show drun"},
+  "hyprland/workspaces": {"format": "{id}", "on-click": "activate", "persistent-workspaces": {"*": [1,2,3,4,5]}},
+  "clock": {"format": "  {:%H:%M}", "tooltip-format": "{:%A, %d %B %Y}"},
+  "cpu": {"format": "CPU {usage}%", "interval": 3},
+  "memory": {"format": "RAM {percentage}%", "interval": 5},
+  "pulseaudio": {"format": "VOL {volume}%", "format-muted": "Wyciszono", "on-click": "pavucontrol"},
+  "network": {"format-wifi": "Wi-Fi {signalStrength}%", "format-ethernet": "LAN", "format-disconnected": "Offline", "on-click": "nm-connection-editor"},
+  "tray": {"spacing": 10},
+  "custom/notify": {"format": "☰", "tooltip": false, "on-click": "swaync-client -t -sw"}
+}

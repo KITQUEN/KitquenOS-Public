@@ -1,0 +1,11 @@
+/build/
+/dist/
+*.iso
+*.vdi
+*.vbox*
+*.log
+__pycache__/
+*.pyc
+.env
+*.key
+*.pem

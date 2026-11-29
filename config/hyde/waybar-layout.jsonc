@@ -1,0 +1,84 @@
+{
+  "layer": "top",
+  "output": [
+    "*"
+  ],
+  "height": 10,
+  "exclusive": true,
+  "reload_style_on_change": true,
+  "include": [
+    "$XDG_CONFIG_HOME/waybar/modules/*json*",
+    "$XDG_CONFIG_HOME/waybar/includes/includes.json"
+  ],
+  "modules-left": [
+    "group/pill#left1",
+    "group/pill#left2"
+  ],
+  "group/pill#left1": {
+    "orientation": "inherit",
+    "modules": [
+      "cpu",
+      "memory",
+      "custom/cpuinfo",
+      "custom/gpuinfo"
+    ]
+  },
+  "group/pill#left2": {
+    "orientation": "inherit",
+    "modules": [
+      "custom/caffeine",
+      "clock"
+    ]
+  },
+  "modules-center": [
+    "group/pill#center"
+  ],
+  "group/pill#center": {
+    "orientation": "inherit",
+    "modules": [
+      "custom/kitos-ws1",
+      "custom/kitos-ws2",
+      "custom/kitos-add"
+    ]
+  },
+  "modules-right": [
+    "group/pill#right1",
+    "group/pill#right2"
+  ],
+  "group/pill#right1": {
+    "orientation": "inherit",
+    "modules": [
+      "backlight",
+      "network",
+      "pulseaudio",
+      "pulseaudio#microphone",
+      "custom/updates",
+      "custom/keybindhint"
+    ]
+  },
+  "group/pill#right2": {
+    "orientation": "inherit",
+    "modules": [
+      "privacy",
+      "tray",
+      "battery"
+    ]
+  },
+  "custom/kitos-ws1": {
+    "exec": "kitos-workspace status 1",
+    "return-type": "json",
+    "interval": 1,
+    "on-click": "kitos-workspace select 1"
+  },
+  "custom/kitos-ws2": {
+    "exec": "kitos-workspace status 2",
+    "return-type": "json",
+    "interval": 1,
+    "on-click": "kitos-workspace select 2"
+  },
+  "custom/kitos-add": {
+    "format": "+",
+    "tooltip-format": "Otw\u0102\u0142rz aplikacj\u00c4\u2122 obok pozosta\u0139\u201aych okien",
+    "on-click": "kitos-add-app"
+  }
+}

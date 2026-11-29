@@ -1,0 +1,26 @@
+/* Adapted from HyDE defaults.css and groups/pill.css, GPL-3.0.
+ * Pinned source and modifications: docs/HYDE.md. */
+* { font-family: "JetBrainsMono Nerd Font"; font-size: 11px; min-height: 0; }
+window#waybar { background: transparent; color: #e4e4ee; }
+#custom-kit, #clock, #workspaces, #hardware, #audio, #connectivity {
+    background-color: rgba(12,13,22,0.94);
+    border: 1px solid rgba(160,163,195,0.35);
+    border-radius: 10pt; margin: 2px 4px; padding: 0 10px;
+}
+#custom-kit { color: #ceb9ec; padding: 0 14px; }
+#workspaces { padding: 0 3px; }
+#workspaces button {
+    box-shadow: none; text-shadow: none; border: none;
+    padding: 0 7px; margin: 3px 0; color: #a3a4b7;
+    background: transparent; border-radius: 10pt;
+}
+#workspaces button.active {
+    background: #a7aacb; color: #13141e;
+    margin-left: 3px; margin-right: 3px;
+    padding-left: 15px; padding-right: 15px;
+    transition: all 0.4s cubic-bezier(.55,-0.68,.48,1.682);
+}
+#workspaces button:hover { background: #37364b; color: #fff; }
+#cpu, #memory, #pulseaudio, #network, #tray, #custom-notify { padding: 0 5px; }
+#clock { padding: 0 14px; }
+tooltip { background: #151520; border: 1px solid #77718e; border-radius: 9px; }
