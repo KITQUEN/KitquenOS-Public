@@ -2,8 +2,8 @@
 
 Custom Arch-based operating system. **Minimal. Sharp. Fast.**
 
-Status: development; do not treat this repository as a tested release until
-`docs/TEST-REPORT.md` records a real ISO build and installation test.
+Status: alpha development release. See the [test report](docs/TEST-REPORT.md)
+for the VirtualBox Live validation and the remaining tests.
 
 kitquenOS builds on Arch Linux and HyDE with its own desktop interface, graphical
 installer and visual identity. It pairs a tiled workspace for applications with

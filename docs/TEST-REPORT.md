@@ -1,6 +1,18 @@
 # kitquenOS validation
 
-Status: IN PROGRESS. No release is certified yet.
+## 1.7 Alpha public Live image
+
+- Booted the final image in VirtualBox using UEFI and opened the Plasma desktop.
+- Selected **KitquenOS Live (keep changes)** and verified that Archiso mounted
+  the writable ext4 volume labeled `KITQUEN-LIVE`.
+- Created a file on the desktop and changed a Dolphin setting. After a clean
+  reboot into the same Live entry, both values matched.
+- Ran 14 automated tests successfully.
+- Physical USB boot and a clean full installation were not retested on this image.
+
+ISO SHA-256: `3ce3ba576d463f57b8797b635dc04a5622e948cf715a613240204a26d18c8a63`.
+
+## Earlier development checks
 
 - [x] VirtualBox 7.2.10 accessible.
 - [x] Dedicated build VM and new 64 GiB disk created.
